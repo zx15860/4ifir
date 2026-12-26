@@ -11,25 +11,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: recursive   # 拉取项目自带的子模块
 
       - name: Setup libtesla
         run: |
           git config --global --add safe.directory '*'
-          # 将 libtesla 克隆到项目内的 lib 目录，并创建符号链接
-          mkdir -p lib
-          git clone --depth 1 --recursive https://github.com/WerWolv/libtesla.git lib/libtesla
-          # 创建 Makefile 可能期望的兼容性符号链接
-          ln -sfn /opt/devkitpro/devkitARM/libtesla /opt/devkitpro/libtesla
+          rm -rf /opt/devkitpro/devkitARM/libtesla
+          mkdir -p /opt/devkitpro/devkitARM/libtesla
+          # 克隆 libtesla 到 Makefile 期望的位置
+          git clone --depth 1 https://github.com/WerWolv/libtesla.git /opt/devkitpro/devkitARM/libtesla
+          # 创建空文件，满足 Makefile 对 tesla.pkg 的依赖检查
+          touch /opt/devkitpro/devkitARM/libtesla/tesla.pkg
 
       - name: Build project
         run: |
           git config --global --add safe.directory '*'
           export DEVKITPRO=/opt/devkitpro
-          export DEVKITA64=$DEVKITPRO/devkitA64
           export DEVKITARM=$DEVKITPRO/devkitARM
-          # 显式指定 INCLUDES 变量，防止因路径为空导致 -I 报错
-          make -j$(nproc) INCLUDES="-I./lib/libtesla/include -I./include"
+          export DEVKITA64=$DEVKITPRO/devkitA64
+          # 强制指定头文件路径，防止 INCLUDES 为空导致 -I 报错
+          make -j$(nproc) INCLUDES="-I/opt/devkitpro/devkitARM/libtesla/include"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
