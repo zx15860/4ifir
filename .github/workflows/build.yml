@@ -1,15 +1,11 @@
-name: Build 4ifir-cn-overlay
+name: Build
 
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
+on: [push, pull_request]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: devkitpro/devkita64:latest
+    container: devkitpro/devkita64:latest
 
     steps:
       - name: Checkout repository
@@ -17,26 +13,10 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Setup devkitPro and libtesla
-        run: |
-          git config --global --add safe.directory '*'
-          export DEVKITPRO=/opt/devkitpro
-          export DEVKITA64=$DEVKITPRO/devkitA64
+      - name: Install libtesla
+        run: sudo dkp-pacman -S --noconfirm libtesla
 
-          # 预置镜像通常已自带 switch-dev；若缺失再通过 pacman 安装
-          if [ ! -d "/opt/devkitpro/libnx" ]; then
-            dkp-pacman -Sy --noconfirm
-            dkp-pacman -S --noconfirm switch-dev switch-tools
-          fi
-
-          # 安装 libtesla
-          if [ ! -d "/opt/devkitpro/libtesla" ]; then
-            git clone --recursive https://github.com/WerWolv/libtesla.git /opt/devkitpro/libtesla
-            make -C /opt/devkitpro/libtesla
-            make -C /opt/devkitpro/libtesla install
-          fi
-
-      - name: Build
+      - name: Build project
         run: |
           export DEVKITPRO=/opt/devkitpro
           export DEVKITA64=$DEVKITPRO/devkitA64
@@ -45,7 +25,5 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: 4ifir-cn-overlay
-          path: |
-            *.ovl
-            *.nro
+          name: overlay-artifact
+          path: build/*.ovl
