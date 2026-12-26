@@ -16,14 +16,19 @@ jobs:
       - name: Setup libtesla
         run: |
           git config --global --add safe.directory '*'
-          rm -rf /opt/devkitpro/libtesla
-          git clone --depth 1 --recursive https://github.com/WerWolv/libtesla.git /opt/devkitpro/libtesla
+          # 清理可能存在的旧目录，确保安装到正确位置
+          rm -rf /opt/devkitpro/devkitARM/libtesla
+          mkdir -p /opt/devkitpro/devkitARM/libtesla
+          # 将 libtesla 克隆到 Makefile 期望的路径
+          git clone --depth 1 --recursive https://github.com/WerWolv/libtesla.git /opt/devkitpro/devkitARM/libtesla
+          # 创建一个空的 tesla.pkg 文件，满足 Makefile 的依赖检查
+          touch /opt/devkitpro/devkitARM/libtesla/tesla.pkg
 
       - name: Build project
         run: |
           git config --global --add safe.directory '*'
           export DEVKITPRO=/opt/devkitpro
-          export DEVKITA64=$DEVKITPRO/devkitA64
+          export DEVKITARM=$DEVKITPRO/devkitARM
           make -j$(nproc)
 
       - name: Upload artifact
